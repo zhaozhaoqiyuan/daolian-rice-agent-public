@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { records, findRecord, extractIds } from './src/data.js';
+import { queryLocal } from './src/query.js';
+for (const r of records) {
+  assert.equal(findRecord(r.id)?.id, r.id);
+  assert.equal(findRecord(`请查订单号 ${r.id}，返回商品信息`)?.id, r.id);
+  assert.equal(findRecord(`订单号：${r.id.toLowerCase().replaceAll('-', '_')}`)?.id, r.id);
+  assert.equal(queryLocal(r.id).record?.product, r.product);
+}
+const first = queryLocal('这袋米有明显霉味，批次号 JL-CGH-2025-09-0037');
+assert.equal(first.record.id, 'JL-CGH-2025-09-0037');
+assert.equal(first.issue.direction, 'both');
+assert.match(first.text, /停止食用/);
+const dark = queryLocal('我的大米发黑');
+assert.equal(dark.issue.direction, 'after_sales');
+assert.equal(dark.issue.highRisk, true);
+assert.doesNotMatch(dark.text, /未找到/);
+assert.match(dark.text, /停止食用/);
+assert.equal(queryLocal('再查一下刚才那个编号', first.lastId).record.id, first.record.id);
+const miss = queryLocal('TEST-0000', first.lastId);
+assert.equal(miss.record, null);
+assert.equal(queryLocal('再查一下', miss.lastId).record, null);
+assert.equal(findRecord('JL-CGH-2025-09-00370'), null);
+assert.equal(findRecord('XJL-CGH-2025-09-0037'), null);
+assert.equal(findRecord('JL-CGH-2025-09-0037-X'), null);
+assert.equal(findRecord('JL-CGH-2025-09-0037 JL-MHK-2026-03-0107'), null);
+assert.equal(queryLocal('你好').issue.direction, 'clarify');
+assert.equal(queryLocal('没有霉味，查 JL-CGH-2025-09-0037').issue.afterSales, false);
+assert.match(queryLocal('JL-WC-2026-04-0073').text, /有冲突/);
+assert.match(queryLocal('JL-GZL-2026-02-0065').text, /没有调用质检接口/);
+assert.deepEqual(extractIds('ｊｌ－ｃｇｈ－２０２５－０９－００３７'), ['JL-CGH-2025-09-0037']);
+console.log('PASS: 14 records in bare ID, natural-language and normalized forms; after-sales routing, context, invalid IDs, multiple IDs, and conflicting source statuses.');
