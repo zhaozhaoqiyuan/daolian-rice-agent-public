@@ -10,7 +10,7 @@ while ((Get-Date) -lt $deadline) {
     $h = Invoke-RestMethod 'http://127.0.0.1:4317/api/health' -TimeoutSec 5
     if ($h.status -ne 'ok') { throw 'service not ready' }
   } catch {
-    & pwsh -NoProfile -ExecutionPolicy Bypass -File $starter *> (Join-Path $runtime 'watchdog-start.log')
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $starter *> (Join-Path $runtime 'watchdog-start.log')
   }
   $pidFile = Join-Path $runtime 'tunnel.pid'
   $alive = $false
@@ -18,6 +18,6 @@ while ((Get-Date) -lt $deadline) {
     $pidText = (Get-Content $pidFile -Raw -ErrorAction SilentlyContinue).Trim()
     if ($pidText -match '^\d+$') { $alive = [bool](Get-Process -Id ([int]$pidText) -ErrorAction SilentlyContinue) }
   }
-  if (-not $alive) { & pwsh -NoProfile -ExecutionPolicy Bypass -File $starter *> (Join-Path $runtime 'watchdog-start.log') }
+  if (-not $alive) { & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $starter *> (Join-Path $runtime 'watchdog-start.log') }
   Start-Sleep -Seconds 30
 }

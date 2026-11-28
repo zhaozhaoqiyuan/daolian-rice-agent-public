@@ -15,7 +15,8 @@ for (const asset of assets) assert.equal((await fetch(asset)).status, 200, asset
 assert.equal((await fetch(base + '/rice-trace-chat-bg-clean.png')).status, 200);
 const health = await (await fetch(base + '/api/health')).json();
 assert.equal(health.status, 'ok');
-assert.equal(health.configured, true);
+assert.equal(typeof health.configured, 'boolean');
+if (process.argv.includes('--require-remote')) assert.equal(health.configured, true, 'Remote credentials required');
 for (const record of records) {
   const response = await chat('请查询订单号 ' + record.id);
   assert.equal(response.status, 200, record.id);
@@ -31,12 +32,13 @@ assert.equal((await (await chat('再查一下刚才那个编号', sessionB)).jso
 assert.equal((await (await chat('JL-UNKNOWN-2099-01-9999')).json()).record, null);
 assert.equal((await chat(records[0].id, randomUUID(), 'https://unrelated.invalid')).status, 403);
 for (const name of ['/.env.local', '/server/index.mjs']) assert.equal((await fetch(base + name)).status, 404);
-console.log(JSON.stringify({publicUrl: base, page: 'passed', assets: 'passed', recordCount: records.length, sameOriginPost: 'passed', separateSessions: 'passed', unknownId: 'passed', unrelatedOriginBlocked: 'passed', privateFilesBlocked: 'passed'}, null, 2));
+console.log(JSON.stringify({publicUrl: base, remoteConfigured: health.configured, page: 'passed', assets: 'passed', recordCount: records.length, sameOriginPost: 'passed', separateSessions: 'passed', unknownId: 'passed', unrelatedOriginBlocked: 'passed', privateFilesBlocked: 'passed'}, null, 2));
 if (process.argv.includes('--remote')) {
   const response = await chat('我买的大米包装破损了，批次号 JL-CGH-2025-09-0037，需要提供哪些资料？');
   assert.equal(response.status, 200);
   const result = await response.json();
   assert.ok(result.text);
   assert.equal(result.issue.afterSales, true);
+  if (process.argv.includes('--require-remote')) assert.equal(result.source, 'remote', 'Remote API must actually answer');
   console.log(JSON.stringify({afterSales: 'passed', source: result.source, remoteState: result.remote?.state, replyPreview: result.text.slice(0, 500)}, null, 2));
 }

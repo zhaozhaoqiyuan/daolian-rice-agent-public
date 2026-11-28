@@ -1,0 +1,11 @@
+import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { records } from '../src/data.js';
+const folder = new URL('../knowledge/', import.meta.url);
+await fs.mkdir(folder, {recursive: true});
+await fs.writeFile(new URL('batch-records.json', folder), JSON.stringify(records, null, 2) + '\n');
+const columns = Object.keys(records[0]);
+const cell = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+const csv = [columns, ...records.map(row => columns.map(key => row[key]))].map(row => row.map(cell).join(',')).join('\r\n');
+await fs.writeFile(new URL('batch-records.csv', folder), '\uFEFF' + csv + '\r\n');
+console.log('Exported ' + records.length + ' records to ' + fileURLToPath(folder));

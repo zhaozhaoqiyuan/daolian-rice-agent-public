@@ -10,6 +10,8 @@ function value(name) {
 const text = value('--text');
 const filePath = value('--file');
 const sessionId = value('--session-id') || 'lxclaw-main';
+const base = new URL(value('--base-url') || process.env.DAOLIAN_API_URL || 'http://127.0.0.1:4317');
+if (!['http:', 'https:'].includes(base.protocol)) throw new Error('服务地址必须使用 http 或 https');
 if (!text && !filePath) throw new Error('请提供 --text 或 --file');
 
 const file = filePath ? {
@@ -19,7 +21,7 @@ const file = filePath ? {
 } : undefined;
 if (file && !['image/jpeg','image/png','image/webp'].includes(file.mime)) throw new Error('图片必须是 JPG、PNG 或 WebP');
 
-const response = await fetch('http://127.0.0.1:4317/api/chat', {
+const response = await fetch(new URL('/api/chat', base), {
   method: 'POST',
   headers: {'Content-Type': 'application/json'},
   body: JSON.stringify({text, sessionId, file}),

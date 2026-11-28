@@ -1,10 +1,20 @@
 ﻿param([switch]$OpenBrowser)
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $ErrorActionPreference = 'Stop'
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $runtime = Join-Path $projectRoot '.runtime\public-access'
 $connector = Join-Path $PSScriptRoot 'cloudflared.exe'
 New-Item -ItemType Directory -Path $runtime -Force | Out-Null
-if (-not (Test-Path -LiteralPath $connector)) { throw 'Missing cloudflared.exe. Restore the connector before starting public access.' }
+if (-not (Test-Path -LiteralPath $connector)) {
+  $download = 'https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-windows-amd64.exe'
+  $partial = $connector + '.download'
+  try {
+    Invoke-WebRequest -Uri $download -OutFile $partial -UseBasicParsing
+    Move-Item -LiteralPath $partial -Destination $connector -Force
+  } finally {
+    if (Test-Path -LiteralPath $partial) { Remove-Item -LiteralPath $partial }
+  }
+}
 if (-not (Test-Path -LiteralPath (Join-Path $projectRoot 'dist\index.html'))) { throw 'Build the web app with npm run build first.' }
 $localUrl = 'http://127.0.0.1:4317'
 try { $health = Invoke-RestMethod ($localUrl + '/api/health') -TimeoutSec 5 } catch { $health = $null }

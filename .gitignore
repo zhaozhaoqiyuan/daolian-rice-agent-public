@@ -4,4 +4,9 @@ dist/
 !.env.example
 *.log
 .runtime/
+垃圾/
 tools/public-access/*.exe
+tools/public-access/*.download
+公网访问地址.txt
+*.lnk
+lxclaw-skill/**/.installed.json
